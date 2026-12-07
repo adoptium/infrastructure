@@ -6,11 +6,18 @@
 # For more information https://community.ibm.com/community/user/power/blogs/sangamesh-mallayya1/2021/05/28/dnf-is-now-available-on-aix-toolbox?CommunityKey=10c1d831-47ee-4d92-a138-b03f7896f7c9&tab=recentcommunityblogsdashboard
 
 # Dnf needs python3
-- name: Fail if python3 is not available
+- name: Check python3 in candidate paths
   stat:
-    path: /opt/freeware/bin/python3
+    path: "{{ item }}"
+  loop:
+    - /opt/freeware/bin/python3
+    - /usr/bin/python3
   register: python3_installed
-  failed_when: not python3_installed.stat.exists
+
+- name: Fail if python3 is not available
+  fail:
+    msg: "Python 3 is required but was not found in candidate paths (/opt/freeware/bin/python3, /usr/bin/python3)"
+  when: (python3_installed.results | selectattr('stat.exists') | list | length) == 0
 
 - name: Check if dnf is installed
   stat:
@@ -42,7 +49,7 @@
         mode: 0744
         validate_certs: false
         dest: /tmp/dnf_aixtoolbox.sh
-        checksum: sha256:7582a79530a30280548bebf6730686ff3c8b4b7259ddf2d1361494be19a193f8
+        checksum: sha256:f76b52a7e333a68b2b934b8a568b413c67e2924c537066014f6cb5cfdc4e6703
 
     - name: Install dnf
       command: "/tmp/dnf_aixtoolbox.sh {{ install_flag }}"
@@ -92,7 +99,7 @@
           - fontconfig-devel-2.11.95
           - gawk
           - git
-          # - gnupg2-2.0.30
+          - gnupg2
           - grep
           - libffi-devel
           - make

@@ -11,10 +11,16 @@
   when: xlc16.stat.isdir is undefined
   tags: vendor_files
   block:
+
+    - name: Create xlc16 directory
+      file:
+        path: /tmp/xlc16
+        state: directory
+
     - name: Transfer and Extract XLC16
       unarchive:
         src: "{{ vendor_files_path }}/aix/XLC/XL_C_Cpp_FOR_AIX_V16.1_EMG.tar.Z"
-        dest: /tmp/xlc16/
+        dest: /tmp/xlc16
         remote_src: false
       register: _vendor_copied
 
