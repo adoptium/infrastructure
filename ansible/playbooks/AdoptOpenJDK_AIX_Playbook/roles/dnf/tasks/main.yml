@@ -123,7 +123,7 @@
     # NOTE: Cannot use dnf module here as it will pull in cmake 3.16 which we do not want
     - name: Install cmake 3.14.3 prerequisites
       command:
-        cmd: "rpm -i /tmp/{{ item | basename }}"
+        cmd: rpm -i "{{ item }}"
         creates: /opt/freeware/etc/rpm/macros.cmake
       with_items:
         - https://public.dhe.ibm.com/aix/freeSoftware/aixtoolbox/RPMS/ppc-7.1/cmake/cmake-filesystem-3.14.3-1.aix7.1.ppc.rpm
