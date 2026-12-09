@@ -44,6 +44,7 @@ Build_Tool_Packages:
   - numactl
   - numactl-dev                   # OpenJ9
   - pigz                          # Used in preference to gzip for tar.gz'ing
+  - python3                       # Required for new pipelines
   - sed                           # JDK8u requires GNU sed
   - strace                        # For SBOM dependency analysis
   - unzip
