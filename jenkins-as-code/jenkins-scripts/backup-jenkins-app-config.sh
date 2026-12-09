@@ -25,6 +25,7 @@
 ################################################################################
 
 set -e
+umask 077
 
 # Configuration — override via environment variables if needed
 JENKINS_HOME="${JENKINS_HOME:-/home/jenkins/.jenkins}"

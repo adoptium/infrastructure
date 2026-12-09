@@ -54,8 +54,8 @@ key:
 # --- Jenkins version & integrity ---
 # Single source of truth. Update both values together when upgrading.
 # Retrieve checksum: curl -fsSL https://get.jenkins.io/war-stable/<version>/jenkins.war.sha256
-jenkins_version: "2.555.3"
-jenkins_war_sha256: "5d19905e6c0f23aff89ff007de5564b96e0a05c13f4d1a92d0fdcb69b033bb9a"
+jenkins_version: "2.580.3"
+jenkins_war_sha256: "39f69dbd41d78b050183684f81e2eb581bf032ed1c529e5d8fa8884b5fd062e2"
 
 # --- Java ---
 # Temurin major version. Must be supported by the Jenkins version above.

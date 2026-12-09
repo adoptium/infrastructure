@@ -7,8 +7,7 @@
 #   ansible-playbook ubuntu24-jenkins-setup.yml --connection=local
 
 - name: Configure Ubuntu 24 with Jenkins User
-  hosts: localhost
-  connection: local
+  hosts: all
   become: yes
   gather_facts: yes
 

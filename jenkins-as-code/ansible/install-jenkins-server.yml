@@ -15,8 +15,7 @@
 #   ansible-playbook install-jenkins-server.yml --connection=local
 
 - name: Install Jenkins Server
-  hosts: localhost
-  connection: local
+  hosts: all
   become: yes
   gather_facts: yes
 

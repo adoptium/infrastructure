@@ -1,0 +1,18 @@
+---
+# Development Jenkins Server Extra Variables
+# Pass to ansible-playbook using: -e @vars-dev.yml
+
+jenkins_environment: development
+
+# Jenkins listen address - 127.0.0.1 since nginx handles TLS termination and reverse proxying
+jenkins_listen_address: "127.0.0.1"
+
+# Jenkins heap sizing ("auto" selects based on detected RAM: 2G/4G/8G/19G)
+jenkins_heap_size: "auto"
+
+# Fail2ban IP whitelist: loopback, private RFC-1918 ranges, plus any trusted management IPs
+fail2ban_ignoreip: "127.0.0.1/8 ::1 10.0.0.0/8 192.168.0.0/16 172.16.0.0/12"
+
+# NTP configuration
+ntp_service: ntpsec
+ntp_package: ntpsec

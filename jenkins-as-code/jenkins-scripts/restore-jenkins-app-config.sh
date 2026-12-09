@@ -26,9 +26,12 @@
 #                                      restoring to a different environment where a
 #                                      new OAuth app must be registered. Omit this
 #                                      flag when restoring to the same environment.
+#   --no-start                         Do not start the Jenkins service after restoring.
+#                                      Allows manual inspection/editing of config.xml
+#                                      (e.g. cloud caps/settings) before first boot.
 #
 # Usage:
-#   sudo bash restore-jenkins-app-config.sh <backup-tarball> [--skip <element> ...] [--blank-oauth]
+#   sudo bash restore-jenkins-app-config.sh <backup-tarball> [--skip <element> ...] [--blank-oauth] [--no-start]
 #
 #   Cross-environment restore (new OAuth app needed):
 #   sudo bash restore-jenkins-app-config.sh jenkins-app-backup-20260706-113355.tar.gz --blank-oauth
@@ -81,6 +84,7 @@ shift
 # or repeated flags:                         --skip nodes --skip plugins
 declare -A SKIP
 BLANK_OAUTH=0
+NO_START=0
 VALID_ELEMENTS=("config" "users" "secrets" "plugins" "nodes" "crontab")
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -114,6 +118,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --blank-oauth)
             BLANK_OAUTH=1
+            shift
+            ;;
+        --no-start)
+            NO_START=1
             shift
             ;;
         *)
@@ -285,6 +293,14 @@ restore_element() {
             && echo -e "${GREEN}✓${NC}" \
             || echo -e "${RED}✗${NC}"
     else
+        if [[ "$name" == "plugins" ]]; then
+            # Clean existing plugins directory first to remove orphaned/stale plugins
+            echo -n "  Clearing existing plugins directory... "
+            rm -rf "${JENKINS_HOME}/plugins"
+            mkdir -p "${JENKINS_HOME}/plugins"
+            echo -e "${GREEN}✓${NC}"
+        fi
+
         echo -n "  Restoring ${description}... "
         tar -xzf "$inner_tar" -C "$JENKINS_HOME" 2>/dev/null \
             && echo -e "${GREEN}✓${NC}" \
@@ -395,7 +411,7 @@ content = re.sub(r'<clientSecret>[^<]*</clientSecret>', '<clientSecret></clientS
 content = re.sub(
     r'<securityRealm\s+class="org\.jenkinsci\.plugins\.GithubSecurityRealm"[^>]*>.*?</securityRealm>',
     '<securityRealm class="hudson.security.HudsonPrivateSecurityRealm">'
-    '<disableSignup>false</disableSignup>'
+    '<disableSignup>true</disableSignup>'
     '<enableCaptcha>false</enableCaptcha>'
     '</securityRealm>',
     content,
@@ -550,32 +566,40 @@ PYEOF
 fi
 
 ###############################################
-# Start Jenkins
+# Start Jenkins (unless --no-start is set)
 ###############################################
-echo -e "${GREEN}--- Starting Jenkins service ---${NC}"
-systemctl daemon-reload
-systemctl enable --quiet jenkins
-systemctl start jenkins
-echo -e "  Jenkins started ${GREEN}✓${NC}"
-echo ""
+if [[ "$NO_START" -eq 1 ]]; then
+    echo -e "${YELLOW}--- Skipping Jenkins service start (--no-start specified) ---${NC}"
+    echo -e "  You can now inspect and adjust ${JENKINS_HOME} (e.g. review <clouds> in config.xml)."
+    echo -e "  When ready, start Jenkins with:"
+    echo -e "    ${GREEN}sudo systemctl daemon-reload && sudo systemctl start jenkins${NC}"
+    echo ""
+else
+    echo -e "${GREEN}--- Starting Jenkins service ---${NC}"
+    systemctl daemon-reload
+    systemctl enable --quiet jenkins
+    systemctl start jenkins
+    echo -e "  Jenkins started ${GREEN}✓${NC}"
+    echo ""
 
-echo -e "${GREEN}--- Waiting for Jenkins to be ready (port ${JENKINS_PORT}) ---${NC}"
-RETRIES=30
-DELAY=10
-for ((i = 1; i <= RETRIES; i++)); do
-    if curl -sf "http://localhost:${JENKINS_PORT}/login" -o /dev/null; then
-        echo -e "  Jenkins is ready ${GREEN}✓${NC}"
-        break
-    fi
-    if [[ $i -eq $RETRIES ]]; then
-        echo -e "${YELLOW}Warning: Jenkins did not respond after $((RETRIES * DELAY))s.${NC}"
-        echo -e "${YELLOW}Check: systemctl status jenkins${NC}"
-        break
-    fi
-    echo -e "  Waiting... (attempt ${i}/${RETRIES})"
-    sleep "$DELAY"
-done
-echo ""
+    echo -e "${GREEN}--- Waiting for Jenkins to be ready (port ${JENKINS_PORT}) ---${NC}"
+    RETRIES=30
+    DELAY=10
+    for ((i = 1; i <= RETRIES; i++)); do
+        if curl -sf "http://localhost:${JENKINS_PORT}/login" -o /dev/null; then
+            echo -e "  Jenkins is ready ${GREEN}✓${NC}"
+            break
+        fi
+        if [[ $i -eq $RETRIES ]]; then
+            echo -e "${YELLOW}Warning: Jenkins did not respond after $((RETRIES * DELAY))s.${NC}"
+            echo -e "${YELLOW}Check: systemctl status jenkins${NC}"
+            break
+        fi
+        echo -e "  Waiting... (attempt ${i}/${RETRIES})"
+        sleep "$DELAY"
+    done
+    echo ""
+fi
 
 ###############################################
 # Summary
