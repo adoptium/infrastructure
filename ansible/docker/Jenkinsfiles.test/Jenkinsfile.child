@@ -1,0 +1,61 @@
+pipeline {
+    agent {
+        label "${params.NODE_LABEL}"
+    }
+    parameters {
+        string(name: 'ARCHITECTURE', defaultValue: 'amd64', description: 'Target architecture (e.g. amd64, arm64, s390x, ppc64le)')
+        string(name: 'DISTRO', defaultValue: 'ubuntu2404', description: 'Linux distribution (e.g. ubuntu2404, ubi10)')
+        string(name: 'DOCKERFILE', defaultValue: 'Dockerfile.u2404', description: 'Dockerfile name located in ansible/playbooks/AdoptOpenJDK_Unix_Playbook/roles/DockerStatic/Dockerfiles/')
+        string(name: 'NODE_LABEL', defaultValue: 'dockerBuild&&linux&&x64&&containerBuilder', description: 'Jenkins agent label expression')
+    }
+    stages {
+        stage('Docker Build') {
+            steps {
+                script {
+                    validateParameters(params.ARCHITECTURE, params.DISTRO, params.DOCKERFILE)
+
+                    currentBuild.displayName = "#${BUILD_NUMBER} - ${params.DISTRO} (${params.ARCHITECTURE})"
+                    currentBuild.description = "Dockerfile: ${params.DOCKERFILE} on ${params.NODE_LABEL}"
+
+                    dockerBuild(params.ARCHITECTURE, params.DISTRO, params.DOCKERFILE)
+                }
+            }
+        }
+    }
+}
+
+// Update this function if adding new Dockerfiles or Architectures
+def validateParameters(architecture, distro, dockerfile) {
+    def allowedConfigurations = [
+        [arch: 'amd64',   distro: 'ubuntu2404', dockerfile: 'Dockerfile.u2404'],
+        [arch: 'arm64',   distro: 'ubuntu2404', dockerfile: 'Dockerfile.u2404'],
+        [arch: 's390x',   distro: 'ubuntu2404', dockerfile: 'Dockerfile.u2404'],
+        [arch: 'ppc64le', distro: 'ubuntu2404', dockerfile: 'Dockerfile.u2404'],
+        [arch: 'amd64',   distro: 'ubi10',      dockerfile: 'Dockerfile.ubi10'],
+        [arch: 'arm64',   distro: 'ubi10',      dockerfile: 'Dockerfile.ubi10']
+    ]
+
+    boolean isValid = allowedConfigurations.any { cfg ->
+        cfg.arch == architecture && cfg.distro == distro && cfg.dockerfile == dockerfile
+    }
+
+    if (!isValid) {
+        error("Invalid parameter combination: ARCHITECTURE='${architecture}', DISTRO='${distro}', DOCKERFILE='${dockerfile}'. Allowed configurations are: ${allowedConfigurations}")
+    }
+}
+
+def dockerBuild(architecture, distro, staticdockerfile) {
+    sh "rm -vf *.sha256"
+    git poll: false, url: 'https://github.com/adoptium/infrastructure.git'
+    def git_sha = "${env.GIT_COMMIT.trim()}"
+    docker.withRegistry('https://ghcr.io', 'ghcr-adoptium') {
+        sh """
+            docker buildx build --platform linux/$architecture \
+            --provenance=false \
+            -f ansible/playbooks/AdoptOpenJDK_Unix_Playbook/roles/DockerStatic/Dockerfiles/$staticdockerfile \
+            -t ghcr.io/adoptium/test-containers:${distro}-${architecture} --push .
+            docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/adoptium/test-containers:${distro}-${architecture} > ${distro}_linux-${architecture}.sha256
+        """
+        archiveArtifacts artifacts: '*linux*.sha256', fingerprint: true
+    }
+}

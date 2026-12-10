@@ -1,0 +1,56 @@
+pipeline {
+    agent {
+        label "dockerBuild&&linux&&x64"
+    }
+    environment {
+        DOCKER_CLI_EXPERIMENTAL = "enabled"
+    }
+    stages {
+        stage('Docker Manifest') {
+            steps {
+                script {
+                    currentBuild.displayName = "#${BUILD_NUMBER} - Docker Manifest"
+                    dockerManifest()
+                }
+            }
+        }
+    }
+}
+
+def dockerManifest() {
+    docker.withRegistry('https://ghcr.io', 'ghcr-adoptium') {
+        git poll: false, url: 'https://github.com/sxa/infrastructure.git'
+        sh '''
+            # Centos6
+            export TARGET="ghcr.io/adoptium/adoptium_build_image:centos6"
+            AMD64=${TARGET}_linux-amd64
+            docker manifest create --amend $TARGET $AMD64
+            docker manifest annotate $TARGET $AMD64 --arch amd64 --os linux
+            docker manifest push $TARGET
+            # Centos7
+            export TARGET="ghcr.io/adoptium/adoptium_build_image:centos7"
+            AMD64=${TARGET}_linux-amd64
+            ARM64=${TARGET}_linux-arm64
+            PPC64LE=${TARGET}_linux-ppc64le
+            docker manifest create --amend $TARGET $AMD64 $ARM64 $PPC64LE
+            docker manifest annotate $TARGET $AMD64 --arch amd64 --os linux
+            docker manifest annotate $TARGET $ARM64 --arch arm64 --os linux
+            docker manifest annotate $TARGET $PPC64LE --arch ppc64le --os linux
+            docker manifest push $TARGET
+            # Ubuntu1604
+            export TARGET="ghcr.io/adoptium/adoptium_build_image:ubuntu1604"
+            ARMV7L=${TARGET}_linux-armv7l
+            docker manifest create --amend $TARGET $ARMV7L
+            docker manifest annotate $TARGET $ARMV7L --arch arm --os linux
+            docker manifest push $TARGET
+            # Alpine3
+            export TARGET="ghcr.io/adoptium/adoptium_build_image:alpine3"
+            AMD64=${TARGET}_linux-amd64
+            ARM64=${TARGET}_linux-arm64
+            docker manifest create --amend $TARGET $AMD64 $ARM64
+            docker manifest annotate $TARGET $AMD64 --arch amd64 --os linux
+            docker manifest annotate $TARGET $ARM64 --arch arm64 --os linux
+            docker manifest push $TARGET
+        '''
+    }
+}
