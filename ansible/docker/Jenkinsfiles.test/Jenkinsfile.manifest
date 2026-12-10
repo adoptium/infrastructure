@@ -1,0 +1,52 @@
+pipeline {
+    agent {
+        label "dockerBuild&&linux&&x64"
+    }
+    environment {
+        DOCKER_CLI_EXPERIMENTAL = "enabled"
+    }
+    stages {
+        stage('Docker Manifest') {
+            steps {
+                script {
+                    currentBuild.displayName = "#${BUILD_NUMBER} - Docker Manifest"
+                    dockerManifest()
+                }
+            }
+        }
+    }
+}
+
+def dockerManifest() {
+    docker.withRegistry('https://ghcr.io', 'ghcr-adoptium') {
+        sh '''
+            # Ubuntu 24.04
+            export TARGET="ghcr.io/adoptium/test-containers:ubuntu2404"
+            AMD64=${TARGET}-amd64
+            ARM64=${TARGET}-arm64
+            S390X=${TARGET}-s390x
+            PPC64LE=${TARGET}-ppc64le
+            docker manifest inspect $AMD64 2>/dev/null | grep mediaType
+            docker manifest inspect $ARM64 2>/dev/null | grep mediaType
+            docker manifest inspect $S390X 2>/dev/null | grep mediaType
+            docker manifest inspect $PPC64LE 2>/dev/null | grep mediaType
+            docker manifest create --amend $TARGET $AMD64 $ARM64 $S390X $PPC64LE
+            docker manifest annotate $TARGET $AMD64 --arch amd64 --os linux
+            docker manifest annotate $TARGET $ARM64 --arch arm64 --os linux
+            docker manifest annotate $TARGET $S390X --arch s390x --os linux
+            docker manifest annotate $TARGET $PPC64LE --arch ppc64le --os linux
+            docker manifest push $TARGET
+
+            # UBI10
+            export TARGET="ghcr.io/adoptium/test-containers:ubi10"
+            AMD64=${TARGET}-amd64
+            ARM64=${TARGET}-arm64
+#           PPC64LE=${TARGET}-ppc64le
+            docker manifest create --amend $TARGET $AMD64 $ARM64 # $PPC64LE
+            docker manifest annotate $TARGET $AMD64 --arch amd64     --os linux
+            docker manifest annotate $TARGET $ARM64 --arch arm64     --os linux
+#            docker manifest annotate $TARGET $PPC64LE --arch ppc64le --os linux
+            docker manifest push $TARGET
+        '''
+    }
+}

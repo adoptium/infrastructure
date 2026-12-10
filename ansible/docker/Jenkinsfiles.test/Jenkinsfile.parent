@@ -1,0 +1,91 @@
+pipeline {
+    agent none
+    stages {
+        stage('Docker Build') {
+            parallel {
+                stage('Ubuntu24.04 x64') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 'amd64'),
+                                string(name: 'DISTRO', value: 'ubuntu2404'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.u2404'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&x64&&containerBuilder')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+                stage('Ubuntu24.04 aarch64') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 'arm64'),
+                                string(name: 'DISTRO', value: 'ubuntu2404'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.u2404'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&aarch64')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+                stage('Ubuntu24.04 s390x') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 's390x'),
+                                string(name: 'DISTRO', value: 'ubuntu2404'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.u2404'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&s390x')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+                stage('Ubuntu24.04 ppc64le') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 'ppc64le'),
+                                string(name: 'DISTRO', value: 'ubuntu2404'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.u2404'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&ppc64le')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+                stage('UBI10 x64') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 'amd64'),
+                                string(name: 'DISTRO', value: 'ubi10'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.ubi10'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&x64&&containerBuilder')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+                stage('UBI10 aarch64') {
+                    steps {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', catchInterruptions: true) {
+                            build job: 'Docker_Test_Image_Child', parameters: [
+                                string(name: 'ARCHITECTURE', value: 'arm64'),
+                                string(name: 'DISTRO', value: 'ubi10'),
+                                string(name: 'DOCKERFILE', value: 'Dockerfile.ubi10'),
+                                string(name: 'NODE_LABEL', value: 'dockerBuild&&linux&&aarch64')
+                            ], wait: true, propagate: true
+                        }
+                    }
+                }
+            }
+        }
+        stage('Docker Manifest') {
+            steps {
+                build job: 'Docker_Test_Image_Manifest', wait: true, propagate: true
+            }
+        }
+        stage('cosign') {
+            steps {
+                build job: 'Docker_Test_Image_Cosign', wait: true, propagate: true
+            }
+        }
+    }
+}
