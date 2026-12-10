@@ -15,6 +15,7 @@
 #   plugins.tar.gz               — plugins/
 #   nodes.tar.gz                 — nodes/
 #   crontab.txt                  — jenkins user crontab (plain text)
+#   nginx.tar.gz                 — /etc/nginx configuration (sites, snippets, nginx.conf)
 #
 # Usage:
 #   sudo bash backup-jenkins-app-config.sh
@@ -167,6 +168,19 @@ echo -n "  Backing up jenkins user crontab... "
 crontab -u "$JENKINS_USER" -l > "$BACKUP_DIR/crontab.txt" 2>/dev/null \
     || echo "# No crontab for $JENKINS_USER" > "$BACKUP_DIR/crontab.txt"
 echo -e "${GREEN}✓${NC}"
+
+# ---------------------------------------------------------------------------
+# Nginx site & proxy configuration (if present on the host)
+# ---------------------------------------------------------------------------
+echo ""
+echo -e "${GREEN}--- Nginx configuration ---${NC}"
+pack_element \
+    "$BACKUP_DIR/nginx.tar.gz" \
+    "nginx configurations (/etc/nginx/sites-available, sites-enabled, snippets, nginx.conf)" \
+    "/etc/nginx/sites-available" \
+    "/etc/nginx/sites-enabled" \
+    "/etc/nginx/snippets" \
+    "/etc/nginx/nginx.conf"
 
 # ---------------------------------------------------------------------------
 # Package everything into the final outer tarball

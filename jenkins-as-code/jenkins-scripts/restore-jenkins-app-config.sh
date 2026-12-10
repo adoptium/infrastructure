@@ -13,6 +13,7 @@
 #   plugins     — plugins/
 #   nodes       — nodes/
 #   crontab     — jenkins user crontab
+#   nginx       — /etc/nginx/ configurations (sites, snippets, nginx.conf)
 #
 # Environment-specific XML overrides are applied from restore-config-overrides.env
 # (located alongside this script). Any variable left empty in that file is skipped.
@@ -71,7 +72,7 @@ if [[ -z "$TARBALL" ]]; then
     echo ""
     echo "Usage: sudo bash $0 <backup-tarball> [--skip <element> [<element> ...]] [--blank-oauth]"
     echo ""
-    echo "Elements: config  users  secrets  plugins  nodes  crontab"
+    echo "Elements: config  users  secrets  plugins  nodes  crontab  nginx"
     echo ""
     echo "  Same-env restore  : sudo bash $0 jenkins-app-backup-20260706-113355.tar.gz"
     echo "  Cross-env restore : sudo bash $0 jenkins-app-backup-20260706-113355.tar.gz --blank-oauth"
@@ -85,7 +86,7 @@ shift
 declare -A SKIP
 BLANK_OAUTH=0
 NO_START=0
-VALID_ELEMENTS=("config" "users" "secrets" "plugins" "nodes" "crontab")
+VALID_ELEMENTS=("config" "users" "secrets" "plugins" "nodes" "crontab" "nginx")
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --skip)
@@ -452,6 +453,18 @@ restore_element "users"       "Users"
 restore_element "secrets"     "Secrets and encryption keys"
 restore_element "plugins"     "Plugins"
 restore_element "nodes"       "Nodes (agents)"
+
+###############################################
+# Restore Nginx configuration (if present and not skipped)
+###############################################
+if [[ -z "${SKIP[nginx]+x}" && -f "${BACKUP_ROOT}/nginx.tar.gz" ]]; then
+    echo -e "${GREEN}--- Nginx configuration ---${NC}"
+    echo -n "  Restoring /etc/nginx/ configuration... "
+    tar -xzf "${BACKUP_ROOT}/nginx.tar.gz" -C / 2>/dev/null \
+        && echo -e "${GREEN}✓${NC}" \
+        || echo -e "${RED}✗${NC}"
+    echo ""
+fi
 
 ###############################################
 # Restore Jenkins user crontab
