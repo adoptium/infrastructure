@@ -77,15 +77,15 @@ pipeline {
                 }
             }
         }
-        stage('Docker Manifest') {
-            steps {
-                build job: 'Docker_Test_Image_Manifest', wait: true, propagate: true
-            }
-        }
-        stage('cosign') {
-            steps {
-                build job: 'Docker_Test_Image_Cosign', wait: true, propagate: true
-            }
-        }
+        // stage('Docker Manifest') {
+        //     steps {
+        //         build job: 'Docker_Test_Image_Manifest', wait: true, propagate: true
+        //     }
+        // }
+        // stage('cosign') {
+        //     steps {
+        //         build job: 'Docker_Test_Image_Cosign', wait: true, propagate: true
+        //     }
+        // }
     }
 }

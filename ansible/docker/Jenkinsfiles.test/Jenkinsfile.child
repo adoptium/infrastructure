@@ -53,7 +53,7 @@ def dockerBuild(architecture, distro, staticdockerfile) {
             docker buildx build --platform linux/$architecture \
             --provenance=false \
             -f ansible/playbooks/AdoptOpenJDK_Unix_Playbook/roles/DockerStatic/Dockerfiles/$staticdockerfile \
-            -t ghcr.io/adoptium/test-containers:${distro}-${architecture} --push .
+            -t ghcr.io/adoptium/test-containers:${distro}-${architecture} .
             docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/adoptium/test-containers:${distro}-${architecture} > ${distro}_linux-${architecture}.sha256
         """
         archiveArtifacts artifacts: '*linux*.sha256', fingerprint: true
