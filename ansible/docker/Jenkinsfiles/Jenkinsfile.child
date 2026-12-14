@@ -61,7 +61,7 @@ def dockerBuildArm32(architecture, distro, dockerfile) {
             --provenance=false \
             --build-arg git_sha=$git_sha --build-arg ansible_arch=$architecture \
             -f ansible/docker/$dockerfile \
-            -t ghcr.io/adoptium/adoptium_build_image:${distro}_linux-$architecture --push .
+            -t ghcr.io/adoptium/adoptium_build_image:${distro}_linux-$architecture .
             docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/adoptium/adoptium_build_image:${distro}_linux-${architecture} > ${distro}_linux-${architecture}.sha256
         """
         archiveArtifacts artifacts: '*linux*.sha256', fingerprint: true
@@ -78,7 +78,7 @@ def dockerBuild(architecture, distro, dockerfile) {
             --provenance=false \
             --build-arg git_sha=$git_sha \
             -f ansible/docker/$dockerfile \
-            -t ghcr.io/adoptium/adoptium_build_image:${distro}_linux-$architecture --push .
+            -t ghcr.io/adoptium/adoptium_build_image:${distro}_linux-$architecture .
             docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/adoptium/adoptium_build_image:${distro}_linux-${architecture} > ${distro}_linux-${architecture}.sha256
         """
         archiveArtifacts artifacts: '*linux*.sha256', fingerprint: true
