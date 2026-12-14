@@ -4,6 +4,10 @@
 
 jenkins_environment: development
 
+# Domain for Nginx reverse proxy and TLS certbot
+nginx_domain: "adopt-jenkins-dev.uksouth.cloudapp.azure.com"
+jenkins_domain: "adopt-jenkins-dev.uksouth.cloudapp.azure.com"
+
 # Jenkins listen address - 127.0.0.1 since nginx handles TLS termination and reverse proxying
 jenkins_listen_address: "127.0.0.1"
 
