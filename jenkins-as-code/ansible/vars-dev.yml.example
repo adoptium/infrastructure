@@ -1,0 +1,27 @@
+---
+# Development Jenkins Server Extra Variables
+# Pass to ansible-playbook using: -e @vars-dev.yml
+
+jenkins_environment: development
+
+# Domain for Nginx reverse proxy and TLS certbot
+nginx_domain: "adopt-jenkins-dev.uksouth.cloudapp.azure.com"
+jenkins_domain: "adopt-jenkins-dev.uksouth.cloudapp.azure.com"
+
+# Jenkins listen address - 127.0.0.1 since nginx handles TLS termination and reverse proxying
+jenkins_listen_address: "127.0.0.1"
+
+# Jenkins heap sizing ("auto" selects based on detected RAM: 2G/4G/8G/19G)
+jenkins_heap_size: "auto"
+
+# Fail2ban IP whitelist: loopback, private RFC-1918 ranges, plus any trusted management IPs
+# WARNING: Add your own client IP here to avoid being locked out by fail2ban
+fail2ban_ignoreip: "127.0.0.1/8 ::1 10.0.0.0/8 192.168.0.0/16 172.16.0.0/12"
+
+# NTP configuration
+ntp_service: ntpsec
+ntp_package: ntpsec
+
+# SSH Public Key for the jenkins OS user
+# Replace with the actual public key for jenkins agent / administrative access:
+# jenkins_ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... jenkins@adopt-jenkins-dev"

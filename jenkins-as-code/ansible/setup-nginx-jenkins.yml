@@ -1,0 +1,197 @@
+---
+###############################################
+# Nginx Reverse Proxy & TLS Setup - Playbook
+###############################################
+# Installs and configures Nginx reverse proxy with TLS
+# termination for Jenkins using Let's Encrypt / Certbot.
+#
+# Usage:
+#   ansible-playbook -i inventory-dev.yml setup-nginx-jenkins.yml
+#
+
+- name: Configure Nginx Reverse Proxy and TLS for Jenkins
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  vars:
+    certbot_admin_email: "admin@adoptium.net"
+    acme_webroot: "/var/www/letsencrypt"
+
+  tasks:
+    ###############################################
+    # Pre-flight Checks & Packages
+    ###############################################
+    - name: Verify running on Ubuntu 24.04
+      assert:
+        that:
+          - ansible_distribution == "Ubuntu"
+          - ansible_distribution_version == "24.04"
+        fail_msg: "This playbook is designed for Ubuntu 24.04"
+        success_msg: "Running on Ubuntu 24.04"
+      tags: always
+
+    - name: Install Nginx, Certbot, and Python Certbot plugin
+      apt:
+        name:
+          - nginx
+          - certbot
+          - python3-certbot-nginx
+        state: present
+        update_cache: yes
+      tags: nginx_install
+
+    - name: Create ACME webroot challenge directory
+      file:
+        path: "{{ acme_webroot }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+      tags: nginx_install
+
+    ###############################################
+    # Bootstrap HTTP for ACME Challenge
+    ###############################################
+    - name: Check if Let's Encrypt certificate already exists
+      stat:
+        path: "/etc/letsencrypt/live/{{ nginx_domain }}/fullchain.pem"
+      register: le_cert
+      tags: always
+
+    - name: Create bootstrap HTTP Nginx site for ACME challenge if cert missing
+      copy:
+        dest: /etc/nginx/sites-available/jenkins-bootstrap.conf
+        content: |
+          server {
+              listen 80;
+              listen [::]:80;
+              server_name {{ nginx_domain }};
+
+              location '/.well-known/acme-challenge' {
+                  default_type "text/plain";
+                  root {{ acme_webroot }};
+                  allow all;
+              }
+
+              location / {
+                  return 200 "Certbot bootstrapping in progress...";
+              }
+          }
+        mode: '0644'
+      when: not le_cert.stat.exists
+      tags: nginx_cert
+
+    - name: Enable bootstrap site
+      file:
+        src: /etc/nginx/sites-available/jenkins-bootstrap.conf
+        dest: /etc/nginx/sites-enabled/jenkins-bootstrap.conf
+        state: link
+      when: not le_cert.stat.exists
+      tags: nginx_cert
+
+    - name: Remove default Nginx site if present
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      tags: nginx_cert
+
+    - name: Restart Nginx to serve ACME challenge path
+      systemd:
+        name: nginx
+        state: restarted
+        enabled: yes
+      when: not le_cert.stat.exists
+      tags: nginx_cert
+
+    ###############################################
+    # Obtain TLS Certificate via Certbot
+    ###############################################
+    - name: Obtain Let's Encrypt TLS certificate
+      command: >
+        certbot certonly --webroot
+        -w {{ acme_webroot }}
+        -d {{ nginx_domain }}
+        --agree-tos
+        -m {{ certbot_admin_email }}
+        --non-interactive
+      when: not le_cert.stat.exists
+      tags: nginx_cert
+
+    - name: Remove bootstrap Nginx site configuration
+      file:
+        path: "{{ item }}"
+        state: absent
+      with_items:
+        - /etc/nginx/sites-enabled/jenkins-bootstrap.conf
+        - /etc/nginx/sites-available/jenkins-bootstrap.conf
+      tags: nginx_config
+
+    ###############################################
+    # Configure Full Nginx Reverse Proxy with TLS
+    ###############################################
+    - name: Install Jenkins Nginx site configuration
+      template:
+        src: templates/nginx-jenkins.conf.j2
+        dest: /etc/nginx/sites-available/jenkins.conf
+        owner: root
+        group: root
+        mode: '0644'
+      tags: nginx_config
+
+    - name: Enable Jenkins Nginx site
+      file:
+        src: /etc/nginx/sites-available/jenkins.conf
+        dest: /etc/nginx/sites-enabled/jenkins.conf
+        state: link
+      tags: nginx_config
+
+    - name: Test Nginx configuration syntax
+      command: nginx -t
+      register: nginx_test
+      changed_when: false
+      tags: nginx_config
+
+    - name: Reload and enable Nginx service
+      systemd:
+        name: nginx
+        state: reloaded
+        enabled: yes
+      tags: nginx_config
+
+    ###############################################
+    # Certificate Auto-Renewal Configuration
+    ###############################################
+    - name: Ensure Certbot systemd renewal timer is enabled and started
+      systemd:
+        name: certbot.timer
+        state: started
+        enabled: yes
+      failed_when: false
+      tags: nginx_cron
+
+    - name: Configure daily cron job for Certbot certificate renewal and Nginx reload
+      cron:
+        name: "Certbot TLS certificate automatic renewal"
+        minute: "30"
+        hour: "3"
+        job: "certbot renew --quiet --post-hook 'systemctl reload nginx'"
+        user: root
+        cron_file: certbot-renew
+      tags: nginx_cron
+
+    ###############################################
+    # Verification
+    ###############################################
+    - name: Display Nginx and TLS configuration status
+      debug:
+        msg:
+          - "=========================================="
+          - "Nginx Reverse Proxy & TLS Configured!"
+          - "=========================================="
+          - "Domain: https://{{ nginx_domain }}"
+          - "Backend: 127.0.0.1:{{ jenkins_port }}"
+          - "Cert Path: /etc/letsencrypt/live/{{ nginx_domain }}/fullchain.pem"
+          - "Auto-renewal: Active via certbot systemd timer"
+          - "=========================================="
+      tags: always
