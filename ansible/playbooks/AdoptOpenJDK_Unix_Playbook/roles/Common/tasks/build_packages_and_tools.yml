@@ -25,6 +25,7 @@
   tags: build_tools
 
 - name: Install Build Tool Packages (RHEL8+)
+  ansible_python_interpreter: /usr/libexec/platform-python
   package:
     name: "{{ Build_Tool_Packages }}"
     state: "{{ package_var }}"
