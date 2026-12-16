@@ -33,8 +33,8 @@ hosts:
           win2022-x64-1: {ip: 172.187.129.163, user: adoptopenjdk}
 
       - macstadium:
-          macos14-arm64-1: {ip: 207.254.29.183, user: administrator}
-          macos14-arm64-2: {ip: 207.254.71.27, user: administrator}
+          macos14-arm64-1: {ip: 207.254.29.183, user: administrator, description: Mac mini M2.LAS/M2P/10C/16C/16GB/1TB/10G}
+          macos14-arm64-2: {ip: 207.254.71.27, user: administrator, description: Mac mini M2.LAS/M2P/10C/16C/16GB/1TB/10G}
 
       - marist:
           rhel8-s390x-1: {ip: 148.100.75.98, user: linux1}
