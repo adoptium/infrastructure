@@ -226,8 +226,7 @@
 - name: Install Java when RedHat 8 and above
   package: "name={{ Java_RHEL8Plus }} state=latest"
   when:
-    - (ansible_distribution_major_version | int == 8)
-    - (ansible_distribution_major_version | int == 9)
+    - (ansible_distribution_major_version | int == 8) or (ansible_distribution_major_version | int == 9)
 
   tags: install_java
 
@@ -255,13 +254,13 @@
     - ansible_distribution_major_version == "6"
   tags: default_java
 
-- name: Set Default JRE (RHEL 7 and later)
-  alternatives:
-    name: java
-    path: "{{ jre_path.stat.lnk_source }}/bin/java"
-  when:
-    - ansible_distribution_major_version > "6"
-  tags: default_java
+# - name: Set Default JRE (RHEL 7 and later)
+#   alternatives:
+#     name: java
+#     path: "{{ jre_path.stat.lnk_source }}/bin/java"
+#   when:
+#     - ansible_distribution_major_version > "6"
+#   tags: default_java
 
 - name: Set Default JDK (RHEL 6)
   alternatives:
