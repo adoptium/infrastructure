@@ -254,13 +254,13 @@
     - ansible_distribution_major_version == "6"
   tags: default_java
 
-# - name: Set Default JRE (RHEL 7 and later)
-#   alternatives:
-#     name: java
-#     path: "{{ jre_path.stat.lnk_source }}/bin/java"
-#   when:
-#     - ansible_distribution_major_version > "6"
-#   tags: default_java
+- name: Set Default JRE (RHEL 7 and later)
+  alternatives:
+    name: java
+    path: "{{ jre_path.stat.lnk_source }}/bin/java"
+  when:
+    - ansible_distribution_major_version > "6"
+  tags: default_java
 
 - name: Set Default JDK (RHEL 6)
   alternatives:
