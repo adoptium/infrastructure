@@ -39,3 +39,29 @@ to do an out-of-bound patch if a sufficientl sever issue is identified.
 1. Once the upgrade is done, check the Azure cloud plugin configuration, particularly the network security group configuration
 1. Post a message in the #infrastructure slack channel announcing the completion of the upgrade and including a link to the appropriate "upgrade guide(s)" with the change information.
 
+## Restarting Jenkins
+
+If for whatever reason a member of the infrastructure team needs to restart
+Jenkins outside of the normal upgrade process, here is what to do.
+
+### Stopping Jenkins
+
+```bash
+systemctl stop jenkins
+```
+
+* Do **not** `kill -9` the Jenkins process. It should shut down on its own
+  once running work has completed.
+* If the process has still not exited after 30 minutes, it is then acceptable
+  to kill it.
+* When stopping, rename `/var/log/jenkins/jenkins.log` to another name
+  (e.g. append a date suffix) to cycle the log, so that the new instance
+  starts with a fresh log file.
+
+### Starting Jenkins
+
+```bash
+systemctl start jenkins
+```
+
+If you need to modify the Jenkins start script, it is located at `/etc/init.d/jenkins`.
