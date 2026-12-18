@@ -64,4 +64,4 @@ systemctl stop jenkins
 systemctl start jenkins
 ```
 
-If you need to modify the Jenkins start script, it is located at `/etc/jenkins/jenkins`.
+If you need to modify the Jenkins start script, it is located at `/etc/init.d/jenkins`.
