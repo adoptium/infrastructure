@@ -1,0 +1,16 @@
+---
+##########
+# Podman #
+##########
+
+- name: Install container-tools module
+  yum:
+    name: "@container-tools"
+    state: present
+
+- name: Install Podman and Podman Docker wrapper
+  yum:
+    name:
+      - podman
+      - podman-docker
+    state: present
