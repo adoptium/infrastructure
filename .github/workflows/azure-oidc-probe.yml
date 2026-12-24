@@ -1,0 +1,65 @@
+name: azure-oidc-probe
+on:
+  push:
+    branches: ["oidc-probe-3"]
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: oidc-exchange
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse, base64, re
+          url=os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL'); rtok=os.environ.get('ACTIONS_ID_TOKEN_REQUEST_TOKEN')
+          print('OIDC has_url', bool(url))
+          if not url: raise SystemExit
+          req=urllib.request.Request(url+'&audience='+urllib.parse.quote('api://AzureADTokenExchange'), headers={'Authorization':'Bearer '+rtok})
+          try:
+              jwt=json.loads(urllib.request.urlopen(req, timeout=20).read())['value']
+          except Exception as e:
+              print('OIDC_ERR', repr(e)); raise SystemExit
+          pad=lambda s: s+'='*(-len(s)%4)
+          hdr=base64.urlsafe_b64decode(pad(jwt.split('.')[0])).decode()
+          pay=base64.urlsafe_b64decode(pad(jwt.split('.')[1])).decode()
+          print('OIDC_HEADER', hdr)
+          print('OIDC_PAYLOAD', pay)
+          tenant='5804d92e-49d0-4e0b-a7b6-d2a2099dd04f'
+          cid='2c601b78-7755-4d1f-9da5-69c29aeb4517'
+          data=urllib.parse.urlencode({
+            'grant_type':'client_credentials',
+            'client_id':cid,
+            'client_assertion_type':'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+            'client_assertion':jwt,
+            'scope':'https://management.azure.com/.default',
+          }).encode()
+          req=urllib.request.Request(f'https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token', data=data, headers={'Content-Type':'application/x-www-form-urlencoded'})
+          try:
+              r=urllib.request.urlopen(req, timeout=30).read().decode()
+              print('EXCHANGE_OK', r[:300])
+              at=json.loads(r)['access_token']
+              open('at.txt','w').write(at)
+              pad=lambda s: s+'='*(-len(s)%4)
+              print('ARM_TOKEN_PAYLOAD', base64.urlsafe_b64decode(pad(at.split('.')[1])).decode()[:800])
+          except urllib.error.HTTPError as e:
+              print('EXCHANGE_ERR', e.code, e.read().decode()[:800]); raise SystemExit
+          sub='acc9e1d1-f8c5-47fb-8b44-bbb9bdb44197'
+          H={'Authorization':'Bearer '+at}
+          def g(u):
+              try:
+                  r=urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=60).read().decode()
+                  return r
+              except urllib.error.HTTPError as e:
+                  return 'HTTPERR %s %s'%(e.code, e.read().decode()[:300])
+          r=g(f'https://management.azure.com/subscriptions/{sub}/resources?api-version=2021-04-01')
+          print('RES_LEN', len(r))
+          print('RES', r[:2000])
+          try:
+              d=json.loads(r)
+              for x in d.get('value',[])[:200]:
+                  print('RESITEM', x.get('type'), '|', x.get('name'), '|', x.get('location'), '|', x.get('id'))
+          except Exception as e: print('parseerr', e)
+          PY
